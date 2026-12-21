@@ -10,8 +10,9 @@ const PROFILE_NAME = /^[a-z0-9][a-z0-9-]*$/
 const ITEM_NAME = /^[\w][\w.@: -]*$/
 const EFFORTS = ['low', 'medium', 'high', 'xhigh']
 const PROVIDERS = ['claude', 'gemini']
-const FIELDS = ['description', 'extends', 'skills', 'plugins', 'mcp', 'instructions', 'targets']
+const FIELDS = ['description', 'extends', 'skills', 'plugins', 'mcp', 'system', 'instructions', 'targets']
 const LISTS = ['skills', 'plugins', 'mcp']
+const TEXTS = ['system', 'instructions']
 
 const isObject = value => typeof value === 'object' && value !== null && !Array.isArray(value)
 
@@ -53,7 +54,7 @@ function checkForMod({ workers, compaction }, label) {
 function check(profile, label) {
   refuseUnknown(profile, FIELDS, label)
   if (typeof profile.description !== 'string') throw new Error(`${label} : « description » est obligatoire`)
-  for (const field of ['extends', 'instructions'])
+  for (const field of ['extends', ...TEXTS])
     if (profile[field] !== undefined && typeof profile[field] !== 'string') throw new Error(`${label} : « ${field} » doit être un texte`)
   for (const field of LISTS) {
     if (profile[field] === undefined) continue
@@ -80,39 +81,68 @@ export function listProfiles(root = CATALOG) {
     .sort()
 }
 
-/**
- * Reads a profile, what it extends folded in: lists and instructions add up, the other fields replace.
- * A list left out of the whole chain stays absent, which means "keep everything".
- */
-export function loadProfile(name, root = CATALOG, children = []) {
+// Lays profiles over one another: lists and texts add up, each entry once, and the last one wins on the rest.
+// A list none of them has stays absent, which means "keep everything".
+function merge(profiles) {
+  const merged = {}
+  for (const field of [...LISTS, ...TEXTS]) {
+    const lists = profiles.map(profile => profile[field]).filter(Boolean)
+    if (lists.length > 0) merged[field] = [...new Set(lists.flat())]
+  }
+  const claude = Object.assign({}, ...profiles.map(profile => profile.claude))
+  if (Object.keys(claude).length > 0) merged.claude = claude
+
+  return merged
+}
+
+function readProfile(name, root, children = []) {
   const path = join(root, 'profiles', `${name}.yaml`)
   if (!PROFILE_NAME.test(name) || !existsSync(path)) throw new Error(`Profil inconnu : ${name}`)
   if (children.includes(name)) throw new Error(`« extends » tourne en rond : ${[...children, name].join(' → ')}`)
   const label = `profiles/${name}.yaml`
   const own = readYaml(path, label)
   check(own, label)
-  const parent = own.extends ? loadProfile(own.extends, root, [...children, name]) : {}
+  const texts = Object.fromEntries(TEXTS.filter(field => own[field]?.trim()).map(field => [field, [own[field].trim()]]))
+  const parents = own.extends ? [readProfile(own.extends, root, [...children, name])] : []
 
-  const profile = { name, description: own.description }
-  for (const field of LISTS) if (parent[field] || own[field]) profile[field] = [...new Set([...(parent[field] ?? []), ...(own[field] ?? [])])]
-  const instructions = [parent.instructions, own.instructions?.trim()].filter(Boolean).join('\n\n')
-  if (instructions) profile.instructions = instructions
-  const claude = { ...parent.claude, ...own.targets?.claude }
-  if (Object.keys(claude).length > 0) profile.claude = claude
+  return { ...merge([...parents, { ...own, system: undefined, instructions: undefined, ...texts, claude: own.targets?.claude }]), description: own.description }
+}
+
+/** Reads a profile with what it extends, or several combined: `prototypage+motion`. */
+export function loadProfile(spec, root = CATALOG) {
+  const names = [...new Set(spec.split('+'))]
+  const profiles = names.map(name => readProfile(name, root))
+  const profile = { name: names.join('+'), description: profiles.map(one => one.description).join(' + '), ...merge(profiles) }
+  for (const field of TEXTS) if (profile[field]) profile[field] = profile[field].join('\n\n')
 
   return profile
 }
 
-/** Where each skill of the catalogue comes from: a folder of a GitHub repository, at one exact commit. */
+/**
+ * Where each skill comes from: a folder of a GitHub repository at one exact commit, a web page held to the exact
+ * text that was read, or a folder of the catalogue itself.
+ */
 export function loadSources(root = CATALOG) {
   const sources = readYaml(join(root, 'sources.yaml'), 'sources.yaml')
   for (const [name, source] of Object.entries(sources)) {
     const label = `sources.yaml, ${name}`
     if (!/^[a-z0-9][\w.-]*$/i.test(name) || !isObject(source)) throw new Error(`${label} : source refusée`)
+    if (source.page !== undefined) {
+      refuseUnknown(source, ['page', 'sha256'], label)
+      if (!/^https:\/\/[\w.-]+\/[\w./-]*$/.test(source.page)) throw new Error(`${label} : « page » doit être une adresse https`)
+      if (!/^[0-9a-f]{64}$/.test(source.sha256)) throw new Error(`${label} : « sha256 » doit faire 64 caractères`)
+      continue
+    }
     refuseUnknown(source, ['repo', 'commit', 'path'], label)
     if (!/^[\w-][\w.-]*\/[\w-][\w.-]*$/.test(source.repo)) throw new Error(`${label} : « repo » doit être de la forme auteur/projet`)
     if (!/^[0-9a-f]{40}$/.test(source.commit)) throw new Error(`${label} : « commit » doit être un identifiant complet de 40 caractères`)
     if (!/^[\w.-]+(\/[\w.-]+)*$/.test(source.path) || source.path.split('/').includes('..')) throw new Error(`${label} : « path » refusé`)
+  }
+
+  const own = existsSync(join(root, 'skills')) ? readdirSync(join(root, 'skills')) : []
+  for (const name of own) {
+    if (sources[name]) throw new Error(`sources.yaml, ${name} : ce skill est déjà dans skills/`)
+    sources[name] = { folder: join(root, 'skills', name) }
   }
 
   return sources

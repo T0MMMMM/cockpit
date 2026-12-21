@@ -5,17 +5,19 @@ import { createInterface } from 'node:readline/promises'
 import { readInstalled } from './installed.js'
 import { listProfiles, loadProfile, loadSources } from './profile.js'
 import { activeState, applyProfile, planProfile, removeProfile } from './project.js'
-import { fetchSkill } from './sources.js'
+import { fetchSkills } from './sources.js'
 
 const HELP = `cockpit : choisir un profil pour ce dossier, avant de lancer une session
 
   cockpit list            les profils disponibles
   cockpit show <profil>   ce qu'un profil contient
   cockpit use <profil>    applique un profil à ce dossier (--yes : sans confirmation)
+                          plusieurs se combinent : cockpit use prototypage motion
   cockpit status          le profil de ce dossier
   cockpit off             retire le profil`
 
-const row = (label, value) => console.log(`  ${label.padEnd(14)}${value}`)
+const row = (label, value) => console.log(`  ${label.padEnd(17)}${value}`)
+const origin = source => (source.repo ? `github.com/${source.repo}` : (source.page ?? 'cockpit'))
 const names = list => (list === undefined ? 'tous' : list.join(', ') || 'aucun')
 
 function show(profile) {
@@ -27,7 +29,11 @@ function show(profile) {
   if (profile.claude?.effort) row('Effort', profile.claude.effort)
   for (const { provider, model, count, effort } of profile.claude?.workers ?? []) row('Workers', `${count} ${provider} (${[model, effort].filter(Boolean).join(', ')})`)
   if (profile.claude?.compaction) row('Compaction', `à ${profile.claude.compaction.threshold} % du contexte`)
-  if (profile.instructions) console.log(`\n${profile.instructions.replace(/^/gm, '  | ')}`)
+  for (const [label, text] of [
+    ['Prompt système', profile.system],
+    ['Instructions', profile.instructions],
+  ])
+    if (text) console.log(`\n  ${label}\n${text.replace(/^/gm, '  | ')}`)
 }
 
 function showChanges(plan, sources) {
@@ -38,7 +44,7 @@ function showChanges(plan, sources) {
     ['MCP', plan.cut.servers],
   ])
     if (list.length > 0) row(`${label} coupés`, ` ${list.join(', ')}`)
-  for (const skill of plan.downloads) row('À télécharger', ` ${skill} (github.com/${sources[skill].repo})`)
+  for (const skill of plan.downloads) row('À télécharger', ` ${skill} (${origin(sources[skill])})`)
   if (plan.missingPlugins.length > 0) {
     console.log('\nPas installés chez toi, le profil marchera sans :')
     // Without a marketplace named, there is nowhere to send the person to.
@@ -68,9 +74,12 @@ async function use(folder, name, isConfirmed) {
   showChanges(plan, sources)
   if (!isConfirmed && !(await confirm('\nAppliquer ? [o/N] '))) return console.log('Rien n’a changé.')
 
-  const fetched = Object.fromEntries(plan.downloads.map(skill => [skill, fetchSkill(skill, sources[skill])]))
-  applyProfile(folder, plan, fetched)
-  console.log(`\nProfil ${name} appliqué. Il vaut pour les prochaines sessions ouvertes dans ce dossier.`)
+  const { fetched, failures } = await fetchSkills(plan.downloads, sources)
+  if (failures.length > 0 && Object.keys(fetched).length === 0) throw new Error(failures.join('\n'))
+  applyProfile(folder, { ...plan, downloads: Object.keys(fetched) }, fetched)
+  // One author gone must not cost the person the rest of the profile.
+  if (failures.length > 0) console.log(`\n${failures.join('\n')}\nLe profil est appliqué sans. Relance « use » pour réessayer.`)
+  console.log(`\nProfil ${profile.name} appliqué. Il vaut pour les prochaines sessions ouvertes dans ce dossier.`)
 }
 
 function off(folder) {
@@ -82,15 +91,16 @@ function off(folder) {
 
 export async function run(args) {
   const isConfirmed = args.includes('--yes')
-  const [command, name, ...rest] = args.filter(arg => arg !== '--yes')
+  const [command, ...rest] = args.filter(arg => arg !== '--yes')
+  const name = rest.join('+')
   const folder = process.cwd()
-  if (rest.length > 0) throw new Error(`Argument en trop : ${rest[0]}`)
+  if (rest.length > 0 && !['show', 'use'].includes(command)) throw new Error(`Argument en trop : ${rest[0]}`)
   if (['show', 'use'].includes(command) && !name) throw new Error(`Quel profil ? cockpit ${command} <${listProfiles().join('|')}>`)
 
   switch (command) {
     case 'list': {
-      const active = activeState(folder)?.profile
-      for (const one of listProfiles()) row(one, `${loadProfile(one).description}${one === active ? ' (actif ici)' : ''}`)
+      const active = activeState(folder)?.profile.split('+') ?? []
+      for (const one of listProfiles()) row(one, `  ${loadProfile(one).description}${active.includes(one) ? ' (actif ici)' : ''}`)
       break
     }
     case 'show':

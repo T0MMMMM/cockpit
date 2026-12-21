@@ -1,0 +1,10 @@
+description: Pages animées au défilement, avec GSAP
+extends: motion
+skills: [gsap-core, gsap-timeline, gsap-scrolltrigger, gsap-plugins, gsap-react, gsap-performance]
+system: |
+  # Page animée
+
+  - Écris le défilement comme un film : trois à cinq moments, ce que chacun raconte, et du calme entre eux.
+  - Le défilement appartient à la personne. N'épingle une section que si elle y gagne quelque chose.
+  - La page se lit entièrement sans animation et sans JavaScript.
+  - Le CSS suffit pour un effet isolé. GSAP sert dès qu'il y a une séquence ou un défilement à suivre.

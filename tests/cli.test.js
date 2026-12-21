@@ -6,6 +6,8 @@ import { delimiter, join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
+import { loadProfile } from '../src/profile.js'
+
 const SCRIPT = fileURLToPath(new URL('../bin/cockpit.js', import.meta.url))
 
 // A `claude` that, like the real one, lists as disabled the plugins the settings of its folder turn off.
@@ -24,7 +26,8 @@ function account() {
   writeFileSync(join(root, 'bin/claude.cmd'), '@node "%~dp0stub.cjs" %*\r\n')
   writeFileSync(join(root, 'bin/claude'), '#!/bin/sh\nexec node "$(dirname "$0")/stub.cjs" "$@"\n')
   chmodSync(join(root, 'bin/claude'), 0o755)
-  for (const skill of ['naming', 'clean-code', 'comment-code', 'minimal-diff', 'better-unit-tests', 'perso']) {
+  // All that the profile names is there already: nothing is downloaded.
+  for (const skill of [...loadProfile('code').skills, 'perso']) {
     mkdirSync(join(root, 'config/skills', skill))
     writeFileSync(join(root, 'config/skills', skill, 'SKILL.md'), 'x')
   }
@@ -44,7 +47,7 @@ function account() {
 test('one profile after another cuts all it should, then off cleans up', () => {
   const { project, settings, cockpit } = account()
   assert.equal(cockpit('use', 'code', '--yes').status, 0)
-  assert.deepEqual(settings().enabledPlugins, { 'autre@officiel': false })
+  assert.deepEqual(settings().enabledPlugins, { 'superpowers@claude-plugins-official': false, 'autre@officiel': false })
   assert.deepEqual(settings().skillOverrides, { perso: 'off' })
   assert.equal(cockpit('use', 'leger', '--yes').status, 0)
   assert.deepEqual(settings().enabledPlugins, { 'superpowers@claude-plugins-official': false, 'autre@officiel': false })
@@ -52,6 +55,14 @@ test('one profile after another cuts all it should, then off cleans up', () => {
   assert.match(cockpit('status').stdout, /leger/)
   assert.equal(cockpit('off').status, 0)
   assert.equal(existsSync(join(project, '.claude')), false)
+})
+
+test('profiles are combined, named apart or with a +', () => {
+  const { cockpit } = account()
+  for (const names of [['code', 'leger'], ['code+leger']]) {
+    assert.equal(cockpit('use', ...names, '--yes').status, 0)
+    assert.match(cockpit('status').stdout, /code\+leger/)
+  }
 })
 
 test('nothing is applied without a confirmation', () => {

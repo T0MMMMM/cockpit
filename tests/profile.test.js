@@ -51,6 +51,25 @@ for (const [label, text, reason] of [
     assert.throws(() => loadProfile('mauvais', catalog({ 'profiles/mauvais.yaml': text })), reason)
   })
 
+test('profiles combine: what they share is said once, the last one wins on the rest', () => {
+  const root = catalog({
+    'profiles/base.yaml': 'description: Base\nskills: [ux]\nsystem: Tu es designer.',
+    'profiles/web.yaml': 'description: Web\nextends: base\nskills: [copie]\nsystem: Tu fais des sites.\ntargets: { claude: { model: opus } }',
+    'profiles/motion.yaml': 'description: Motion\nextends: base\nskills: [ressort]\nmcp: []\nsystem: Tu animes.\ntargets: { claude: { model: sonnet } }',
+  })
+  assert.deepEqual(loadProfile('web+motion', root), {
+    name: 'web+motion',
+    description: 'Web + Motion',
+    skills: ['ux', 'copie', 'ressort'],
+    mcp: [],
+    system: 'Tu es designer.\n\nTu fais des sites.\n\nTu animes.',
+    claude: { model: 'sonnet' },
+  })
+  assert.equal(loadProfile('web+web', root).name, 'web')
+  assert.throws(() => loadProfile('web+inconnu', root), /inconnu/)
+  assert.throws(() => loadProfile('web+', root), /inconnu/)
+})
+
 test('workers and compaction are read as written', () => {
   const claude = { workers: [{ provider: 'gemini', model: 'gemini-4-neon-high', count: 2 }], compaction: { threshold: 80 } }
   const root = catalog({ 'profiles/equipe.yaml': `description: x\ntargets: ${JSON.stringify({ claude })}` })
@@ -67,6 +86,18 @@ test('a source names a GitHub repository at one exact commit', () => {
   assert.throws(() => at('motion: { repo: a/b, commit: main, path: motion }'), /commit/)
   assert.throws(() => at(`motion: { repo: "https://mal.example/x", commit: ${'a'.repeat(40)}, path: motion }`), /repo/)
   assert.throws(() => at(`motion: { repo: a/b, commit: ${'a'.repeat(40)}, path: ../x }`), /path/)
+})
+
+test('a source can be a page, held to the exact text that was read', () => {
+  const at = text => loadSources(catalog({ 'sources.yaml': text }))
+  assert.throws(() => at(`motion: { page: "http://a.fr/x", sha256: ${'a'.repeat(64)} }`), /page/)
+  assert.throws(() => at('motion: { page: "https://a.fr/x" }'), /sha256/)
+})
+
+test('a skill of the catalogue is its own source', () => {
+  const root = catalog({ 'sources.yaml': '{}', 'skills/maison/SKILL.md': 'x' })
+  assert.equal(loadSources(root).maison.folder, join(root, 'skills', 'maison'))
+  assert.throws(() => loadSources(catalog({ 'sources.yaml': `maison: { repo: a/b, commit: ${'a'.repeat(40)}, path: x }`, 'skills/maison/SKILL.md': 'x' })), /maison/)
 })
 
 test('every profile of the catalogue is valid and every skill it names can be fetched', () => {

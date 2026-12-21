@@ -1,0 +1,11 @@
+description: Vidéos animées écrites en code, avec Remotion
+extends: motion
+skills: [remotion-best-practices]
+system: |
+  # Vidéo
+
+  - Commence par le déroulé : la durée, les plans, ce qu'on retient de chacun. Fais-le valider avant de coder.
+  - Le premier plan accroche en deux secondes, et tout se comprend sans le son.
+  - Un texte reste à l'écran le temps d'être lu deux fois.
+  - Coupe avant d'ajouter une transition.
+  - Rends quelques images fixes et regarde-les avant de lancer le rendu complet.

@@ -1,11 +1,50 @@
 # D'où vient chaque skill des profils. Rien n'est copié ici : cockpit va le chercher chez son auteur, à la version
-# exacte indiquée, seulement si la personne ne l'a pas déjà.
-better-unit-tests: { repo: yo-l-an/agents, commit: e85be1f9e951a149e13a4f1df70d5b9ef6036dc5, path: .agents/skills/better-unit-tests }
-clean-code: { repo: yo-l-an/agents, commit: e85be1f9e951a149e13a4f1df70d5b9ef6036dc5, path: .agents/skills/clean-code }
-comment-code: { repo: yo-l-an/agents, commit: e85be1f9e951a149e13a4f1df70d5b9ef6036dc5, path: .agents/skills/comment-code }
-improve-ux-motion: { repo: yo-l-an/agents, commit: e85be1f9e951a149e13a4f1df70d5b9ef6036dc5, path: .agents/skills/improve-ux-motion }
-minimal-diff: { repo: yo-l-an/agents, commit: e85be1f9e951a149e13a4f1df70d5b9ef6036dc5, path: .agents/skills/minimal-diff }
-naming: { repo: yo-l-an/agents, commit: e85be1f9e951a149e13a4f1df70d5b9ef6036dc5, path: .agents/skills/naming }
-web-design-references: { repo: yo-l-an/agents, commit: e85be1f9e951a149e13a4f1df70d5b9ef6036dc5, path: .agents/skills/web-design-references }
+# exacte qui a été relue, seulement si la personne ne l'a pas déjà. Les skills du dossier skills/ n'ont pas à y être.
+
+# Interfaces et finition
 impeccable: { repo: pbakaus/impeccable, commit: cd6468b3fa292d0c1625ebf275e0221d14858b77, path: .claude/skills/impeccable }
+frontend-design: { repo: anthropics/skills, commit: c82f95bc9d46711013adb11f692bcd915f559ce0, path: skills/frontend-design }
+taste-copywriting: { repo: Leonxlnx/taste-skill, commit: bada7b70eb0c0f0d59ebfeac5c3022d54646b0eb, path: skills/taste-copywriting }
+emil-design-eng: { repo: emilkowalski/skills, commit: 82d613b20ae1ef6e8c1951232d8f8edabf784f95, path: skills/emil-design-eng }
+ui-research: { repo: emilkowalski/skills, commit: 82d613b20ae1ef6e8c1951232d8f8edabf784f95, path: skills/ui-research }
+break-ui: { repo: emilkowalski/skills, commit: 82d613b20ae1ef6e8c1951232d8f8edabf784f95, path: skills/break-ui }
+fix-layout-shift: { repo: emilkowalski/skills, commit: 82d613b20ae1ef6e8c1951232d8f8edabf784f95, path: skills/fix-layout-shift }
+mobile-native: { repo: emilkowalski/skills, commit: 82d613b20ae1ef6e8c1951232d8f8edabf784f95, path: skills/mobile-native }
+accessibility-engineering: { repo: addyosmani/agent-skills, commit: 6d9652ef3c1d10676d2bd61284e66c86cd3c6b41, path: skills/accessibility-engineering }
 web-design-guidelines: { repo: vercel-labs/agent-skills, commit: 18e8440f8e9eebe072fe1617bf19af957e942a97, path: skills/web-design-guidelines }
+react-best-practices: { repo: vercel-labs/agent-skills, commit: 18e8440f8e9eebe072fe1617bf19af957e942a97, path: skills/react-best-practices }
+composition-patterns: { repo: vercel-labs/agent-skills, commit: 18e8440f8e9eebe072fe1617bf19af957e942a97, path: skills/composition-patterns }
+
+# Animation
+animate: { repo: emilkowalski/skills, commit: 82d613b20ae1ef6e8c1951232d8f8edabf784f95, path: skills/animate }
+choreograph: { repo: emilkowalski/skills, commit: 82d613b20ae1ef6e8c1951232d8f8edabf784f95, path: skills/choreograph }
+gestures: { repo: emilkowalski/skills, commit: 82d613b20ae1ef6e8c1951232d8f8edabf784f95, path: skills/gestures }
+interrupt-ui: { repo: emilkowalski/skills, commit: 82d613b20ae1ef6e8c1951232d8f8edabf784f95, path: skills/interrupt-ui }
+animation-performance: { repo: emilkowalski/skills, commit: 82d613b20ae1ef6e8c1951232d8f8edabf784f95, path: skills/animation-performance }
+animation-vocabulary: { repo: emilkowalski/skills, commit: 82d613b20ae1ef6e8c1951232d8f8edabf784f95, path: skills/animation-vocabulary }
+motion-design: { repo: LottieFiles/motion-design-skill, commit: d77a9fc8cb371cab1ba5420df5bfd232cd14c9bb, path: skills/motion-design }
+gsap-core: { repo: greensock/gsap-skills, commit: aed9cfd3277740755f6bfc1155c7aa645403b760, path: skills/gsap-core }
+gsap-timeline: { repo: greensock/gsap-skills, commit: aed9cfd3277740755f6bfc1155c7aa645403b760, path: skills/gsap-timeline }
+gsap-scrolltrigger: { repo: greensock/gsap-skills, commit: aed9cfd3277740755f6bfc1155c7aa645403b760, path: skills/gsap-scrolltrigger }
+gsap-plugins: { repo: greensock/gsap-skills, commit: aed9cfd3277740755f6bfc1155c7aa645403b760, path: skills/gsap-plugins }
+gsap-react: { repo: greensock/gsap-skills, commit: aed9cfd3277740755f6bfc1155c7aa645403b760, path: skills/gsap-react }
+gsap-performance: { repo: greensock/gsap-skills, commit: aed9cfd3277740755f6bfc1155c7aa645403b760, path: skills/gsap-performance }
+remotion-best-practices: { repo: remotion-dev/skills, commit: 2d814248b8204fd4ee081ec67a8d334f020a3b88, path: skills/remotion-best-practices }
+
+# Code
+prototype: { repo: mattpocock/skills, commit: 6634aff3416b6cd9cc6ac825ab68349096ff35eb, path: skills/engineering/prototype }
+tdd: { repo: mattpocock/skills, commit: 6634aff3416b6cd9cc6ac825ab68349096ff35eb, path: skills/engineering/tdd }
+diagnosing-bugs: { repo: mattpocock/skills, commit: 6634aff3416b6cd9cc6ac825ab68349096ff35eb, path: skills/engineering/diagnosing-bugs }
+codebase-design: { repo: mattpocock/skills, commit: 6634aff3416b6cd9cc6ac825ab68349096ff35eb, path: skills/engineering/codebase-design }
+domain-modeling: { repo: mattpocock/skills, commit: 6634aff3416b6cd9cc6ac825ab68349096ff35eb, path: skills/engineering/domain-modeling }
+grilling: { repo: mattpocock/skills, commit: 6634aff3416b6cd9cc6ac825ab68349096ff35eb, path: skills/productivity/grilling }
+code-simplification: { repo: addyosmani/agent-skills, commit: 6d9652ef3c1d10676d2bd61284e66c86cd3c6b41, path: skills/code-simplification }
+source-driven-development: { repo: addyosmani/agent-skills, commit: 6d9652ef3c1d10676d2bd61284e66c86cd3c6b41, path: skills/source-driven-development }
+api-and-interface-design: { repo: addyosmani/agent-skills, commit: 6d9652ef3c1d10676d2bd61284e66c86cd3c6b41, path: skills/api-and-interface-design }
+code-review-and-quality: { repo: addyosmani/agent-skills, commit: 6d9652ef3c1d10676d2bd61284e66c86cd3c6b41, path: skills/code-review-and-quality }
+security-and-hardening: { repo: addyosmani/agent-skills, commit: 6d9652ef3c1d10676d2bd61284e66c86cd3c6b41, path: skills/security-and-hardening }
+performance-optimization: { repo: addyosmani/agent-skills, commit: 6d9652ef3c1d10676d2bd61284e66c86cd3c6b41, path: skills/performance-optimization }
+
+# Montrés sur une page, sans dépôt : le texte doit être exactement celui qui a été relu.
+ux-principles: { page: "https://kenisbuilding.com/resources", sha256: 9e782bdc3086cffee816cc9beaded1661aaa309a711d9f2db3d7eaa854b10af5 }
+text-animations: { page: "https://kenisbuilding.com/resources", sha256: 14cda54b957b32daea5d1dd509d5d0c7bc350262ae2b50cb3323fb35712122ac }

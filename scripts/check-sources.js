@@ -4,16 +4,12 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { loadSources } from '../src/profile.js'
-import { fetchSkill } from '../src/sources.js'
+import { fetchSkills } from '../src/sources.js'
 
 const cache = mkdtempSync(join(tmpdir(), 'cockpit-sources-'))
-for (const [name, source] of Object.entries(loadSources())) {
-  try {
-    fetchSkill(name, source, cache)
-    console.log(`ok     ${name}`)
-  } catch (error) {
-    console.log(`ÉCHEC  ${error.message}`)
-    process.exitCode = 1
-  }
-}
+const sources = loadSources()
+const { fetched, failures } = await fetchSkills(Object.keys(sources), sources, cache)
+console.log(`${Object.keys(fetched).length} skills récupérés`)
+for (const failure of failures) console.log(`ÉCHEC  ${failure}`)
+if (failures.length > 0) process.exitCode = 1
 rmSync(cache, { recursive: true, force: true })

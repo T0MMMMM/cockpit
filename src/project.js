@@ -7,6 +7,8 @@ import { isDeepStrictEqual } from 'node:util'
 const SETTINGS = '.claude/settings.local.json'
 const STATE = '.claude/cockpit.json'
 const RULES = '.claude/rules/cockpit-profil.md'
+const STYLE_NAME = 'cockpit-profil'
+const STYLE = `.claude/output-styles/${STYLE_NAME}.md`
 // Never turned off: Claude Code's own parts, and the mod, which draws the limits of every session.
 export const MOD = 'cockpit@a-better-claude-life'
 const isProtected = id => id.endsWith('@builtin') || id === MOD
@@ -68,6 +70,7 @@ export function planProfile(folder, profile, installed) {
   if (cutPlugins.length > 0) settings.enabledPlugins = Object.fromEntries(cutPlugins.map(plugin => [plugin.id, false]))
   if (cutSkills.length > 0) settings.skillOverrides = Object.fromEntries(cutSkills.map(skill => [skill, 'off']))
   if (cutServers.length > 0) settings.deniedMcpServers = cutServers.map(serverName => ({ serverName }))
+  if (profile.system) settings.outputStyle = STYLE_NAME
   if (profile.claude?.model) settings.model = profile.claude.model
   if (profile.claude?.effort) settings.effortLevel = profile.claude.effort
 
@@ -161,6 +164,9 @@ function listFiles(root, inner = '') {
  */
 export function applyProfile(folder, plan, fetched) {
   const contents = new Map()
+  // An output style is what Claude Code adds to its system prompt.
+  if (plan.profile.system)
+    contents.set(STYLE, Buffer.from(`---\nname: ${STYLE_NAME}\ndescription: Profil cockpit\nkeep-coding-instructions: true\n---\n\n${plan.profile.system}\n`))
   if (plan.profile.instructions) contents.set(RULES, Buffer.from(`${plan.profile.instructions}\n`))
   for (const skill of plan.downloads)
     for (const path of listFiles(fetched[skill])) contents.set(`.claude/skills/${skill}/${path}`, readFileSync(join(fetched[skill], path)))
@@ -171,7 +177,7 @@ export function applyProfile(folder, plan, fetched) {
   const current = readJson(join(folder, SETTINGS))
   const { merged, changes } = mergeSettings(current ?? {}, plan.settings)
   const files = Object.fromEntries([...contents].map(([path, content]) => [path, hash(content)]))
-  const hidden = [SETTINGS, STATE, ...(contents.has(RULES) ? [RULES] : []), ...plan.downloads.map(skill => `.claude/skills/${skill}/`)]
+  const hidden = [SETTINGS, STATE, ...[STYLE, RULES].filter(path => contents.has(path)), ...plan.downloads.map(skill => `.claude/skills/${skill}/`)]
   const exclude = excludeFromGit(folder, hidden)
 
   // `workers` and `compaction` are for the mod, which reads this file as a session starts.

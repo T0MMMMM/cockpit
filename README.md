@@ -2,7 +2,25 @@
 
 Choisir un profil d'expert pour un dossier, avant d'y lancer une session.
 
-Un profil dit quels skills, plugins et serveurs MCP garder, et peut ajouter des instructions, un modèle et un effort. Tout le reste est coupé, dans ce dossier seulement. Pour l'instant, seul Claude Code est pris en charge.
+Un profil dit quels skills, plugins et serveurs MCP garder, et peut ajouter un prompt système, un modèle et un effort. Tout le reste est coupé, dans ce dossier seulement. Pour l'instant, seul Claude Code est pris en charge.
+
+## Les profils
+
+| Profil | Pour |
+|---|---|
+| `front` | des interfaces soignées, accessibles et solides |
+| `front-web` | des sites et des pages qui ont une identité (reprend `front`) |
+| `front-app` | des applications et tableaux de bord, surtout en React (reprend `front`) |
+| `motion` | l'animation d'interface, du geste au texte animé |
+| `motion-web` | des pages animées au défilement, avec GSAP (reprend `motion`) |
+| `motion-video` | des vidéos écrites en code, avec Remotion (reprend `motion`) |
+| `prototypage` | explorer vite des pistes vraiment différentes |
+| `code` | écrire et corriger du code, testé et simple |
+| `code-architecture` | concevoir avant de coder (reprend `code`) |
+| `code-revue` | relire et trouver ce qui casserait vraiment (reprend `code`) |
+| `leger` | rien d'ajouté |
+
+Ils se combinent : `use prototypage motion` donne les skills et les prompts système des deux. Ce qu'ils ont en commun n'est mis qu'une fois. Pour le modèle, l'effort, les workers et la compaction, le dernier nommé l'emporte.
 
 ## Utiliser
 
@@ -17,7 +35,7 @@ npx github:T0MMMMM/cockpit use front
 |---|---|
 | `list` | les profils disponibles |
 | `show <profil>` | ce qu'un profil contient |
-| `use <profil>` | montre ce qui va changer, puis applique le profil |
+| `use <profil> [<profil>…]` | montre ce qui va changer, puis applique le profil, ou plusieurs combinés |
 | `status` | le profil de ce dossier |
 | `off` | retire le profil et remet le dossier comme avant |
 
@@ -30,11 +48,11 @@ Un fichier `profiles/<nom>.yaml` :
 ```yaml
 description: Interfaces React accessibles
 extends: front
-skills: [naming, minimal-diff]
+skills: [tdd, gestures]
 plugins: [frontend-design@claude-plugins-official]
 mcp: ['plugin:design:figma']
-instructions: |
-  Chaque composant respecte WCAG 2.1 AA.
+system: |
+  Tu es expert React. Chaque composant respecte WCAG 2.2 AA.
 targets:
   claude:
     model: sonnet
@@ -46,16 +64,18 @@ targets:
 
 - Seule `description` est obligatoire.
 - Une liste absente garde tout ; une liste vide coupe tout.
-- `extends` reprend un autre profil : les listes et les instructions s'ajoutent, le reste est remplacé.
+- `extends` reprend un autre profil : les listes et les textes s'ajoutent, le reste est remplacé.
+- `system` s'ajoute au prompt système de Claude Code. Il prend la place de ton style de sortie dans ce dossier.
+- `instructions` est donné comme une règle du projet, que les sous-agents lisent aussi.
 - `effort` : `low`, `medium`, `high` ou `xhigh`.
 - `workers` (`claude` ou `gemini`, de 1 à 20) et `compaction` (seuil de 20 à 95 % du contexte) sont appliqués par le [mod](https://github.com/T0MMMMM/a-better-claude-life-mod). Sans lui, ils sont ignorés.
 - Un profil ne peut contenir ni commande, ni hook, ni permission. Un champ inconnu est refusé.
 
-Chaque skill cité doit avoir sa source dans `sources.yaml` : un dépôt GitHub, un commit exact et un dossier. Il est téléchargé chez son auteur seulement si la personne ne l'a pas déjà. Relis un skill avant d'ajouter sa source : c'est du texte que l'IA suivra, et il peut contenir des scripts.
+Chaque skill cité vient du dossier `skills/`, ou a sa source dans `sources.yaml` : un dépôt GitHub, un commit exact et un dossier, ou une page web et l'empreinte du texte relu. Il est téléchargé chez son auteur seulement si la personne ne l'a pas déjà. Relis un skill avant d'ajouter sa source : c'est du texte que l'IA suivra, et il peut contenir des scripts.
 
 ## Ce qui est écrit dans le projet
 
-`.claude/settings.local.json` (seulement les réglages du profil), `.claude/rules/cockpit-profil.md`, les skills téléchargés dans `.claude/skills/`, et `.claude/cockpit.json` qui retient quoi défaire. Git les ignore, sans toucher au `.gitignore` du projet.
+`.claude/settings.local.json` (seulement les réglages du profil), `.claude/output-styles/cockpit-profil.md`, `.claude/rules/cockpit-profil.md`, les skills téléchargés dans `.claude/skills/`, et `.claude/cockpit.json` qui retient quoi défaire. Git les ignore, sans toucher au `.gitignore` du projet.
 
 ## Limites
 

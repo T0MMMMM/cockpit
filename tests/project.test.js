@@ -57,6 +57,19 @@ test('a profile turns off what it does not name and brings what is missing', () 
   assert.equal(activeState(at.folder).profile, 'front')
 })
 
+test('a system prompt is laid as an output style, then taken back', () => {
+  const at = project()
+  mkdirSync(join(at.folder, '.claude'))
+  writeFileSync(at.settingsPath, '{"outputStyle":"Concise"}')
+  use(at, { name: 'code', description: 'Code', system: 'Tu écris du code.' })
+  assert.equal(json(at.settingsPath).outputStyle, 'cockpit-profil')
+  const style = readFileSync(join(at.folder, '.claude/output-styles/cockpit-profil.md'), 'utf8')
+  assert.match(style, /^---\nname: cockpit-profil\n[^]*keep-coding-instructions: true\n---\n\nTu écris du code\.\n$/)
+  removeProfile(at.folder)
+  assert.equal(json(at.settingsPath).outputStyle, 'Concise')
+  assert.equal(existsSync(join(at.folder, '.claude/output-styles')), false)
+})
+
 test('off gives back the folder as it was, the settings made since kept', () => {
   const at = project()
   mkdirSync(join(at.folder, '.claude'))
