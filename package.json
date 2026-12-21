@@ -1,0 +1,12 @@
+{
+  "name": "cockpit",
+  "version": "0.1.0",
+  "description": "Choisir un profil d'expert pour un dossier avant de lancer son IA",
+  "private": true,
+  "type": "module",
+  "bin": { "cockpit": "bin/cockpit.js" },
+  "engines": { "node": ">=20" },
+  "scripts": { "test": "node --test \"tests/*.test.js\"",
+    "check-sources": "node scripts/check-sources.js" },
+  "dependencies": { "yaml": "^2.8.0" }
+}

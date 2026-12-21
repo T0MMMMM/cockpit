@@ -1,0 +1,99 @@
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { parse } from 'yaml'
+
+/** The catalogue shipped with this script. */
+export const CATALOG = fileURLToPath(new URL('..', import.meta.url))
+
+const PROFILE_NAME = /^[a-z0-9][a-z0-9-]*$/
+const ITEM_NAME = /^[\w][\w.@: -]*$/
+const EFFORTS = ['low', 'medium', 'high', 'xhigh']
+const FIELDS = ['description', 'extends', 'skills', 'plugins', 'mcp', 'instructions', 'targets']
+const LISTS = ['skills', 'plugins', 'mcp']
+
+const isObject = value => typeof value === 'object' && value !== null && !Array.isArray(value)
+
+function readYaml(path, label) {
+  let value
+  try {
+    value = parse(readFileSync(path, 'utf8'))
+  } catch (error) {
+    throw new Error(`${label} : YAML illisible (${error.message.split('\n')[0]})`)
+  }
+  if (!isObject(value)) throw new Error(`${label} : le fichier doit contenir des champs`)
+
+  return value
+}
+
+function refuseUnknown(fields, known, label) {
+  const unknown = Object.keys(fields).filter(field => !known.includes(field))
+  if (unknown.length > 0) throw new Error(`${label} : champ inconnu « ${unknown[0]} » (possibles : ${known.join(', ')})`)
+}
+
+function check(profile, label) {
+  refuseUnknown(profile, FIELDS, label)
+  if (typeof profile.description !== 'string') throw new Error(`${label} : « description » est obligatoire`)
+  for (const field of ['extends', 'instructions'])
+    if (profile[field] !== undefined && typeof profile[field] !== 'string') throw new Error(`${label} : « ${field} » doit être un texte`)
+  for (const field of LISTS) {
+    if (profile[field] === undefined) continue
+    if (!Array.isArray(profile[field])) throw new Error(`${label} : « ${field} » doit être une liste`)
+    const invalid = profile[field].find(item => typeof item !== 'string' || !ITEM_NAME.test(item))
+    if (invalid !== undefined) throw new Error(`${label} : nom refusé dans « ${field} » : ${invalid}`)
+  }
+  const targets = profile.targets ?? {}
+  if (!isObject(targets)) throw new Error(`${label} : « targets » doit contenir des champs`)
+  refuseUnknown(targets, ['claude'], label)
+  const claude = targets.claude ?? {}
+  if (!isObject(claude)) throw new Error(`${label} : « targets.claude » doit contenir des champs`)
+  refuseUnknown(claude, ['model', 'effort'], label)
+  if (claude.model !== undefined && typeof claude.model !== 'string') throw new Error(`${label} : « model » doit être un texte`)
+  if (claude.effort !== undefined && !EFFORTS.includes(claude.effort))
+    throw new Error(`${label} : effort inconnu « ${claude.effort} » (possibles : ${EFFORTS.join(', ')})`)
+}
+
+export function listProfiles(root = CATALOG) {
+  return readdirSync(join(root, 'profiles'))
+    .filter(file => file.endsWith('.yaml'))
+    .map(file => file.slice(0, -'.yaml'.length))
+    .sort()
+}
+
+/**
+ * Reads a profile, what it extends folded in: lists and instructions add up, the other fields replace.
+ * A list left out of the whole chain stays absent, which means "keep everything".
+ */
+export function loadProfile(name, root = CATALOG, children = []) {
+  const path = join(root, 'profiles', `${name}.yaml`)
+  if (!PROFILE_NAME.test(name) || !existsSync(path)) throw new Error(`Profil inconnu : ${name}`)
+  if (children.includes(name)) throw new Error(`« extends » tourne en rond : ${[...children, name].join(' → ')}`)
+  const label = `profiles/${name}.yaml`
+  const own = readYaml(path, label)
+  check(own, label)
+  const parent = own.extends ? loadProfile(own.extends, root, [...children, name]) : {}
+
+  const profile = { name, description: own.description }
+  for (const field of LISTS) if (parent[field] || own[field]) profile[field] = [...new Set([...(parent[field] ?? []), ...(own[field] ?? [])])]
+  const instructions = [parent.instructions, own.instructions?.trim()].filter(Boolean).join('\n\n')
+  if (instructions) profile.instructions = instructions
+  const claude = { ...parent.claude, ...own.targets?.claude }
+  if (Object.keys(claude).length > 0) profile.claude = claude
+
+  return profile
+}
+
+/** Where each skill of the catalogue comes from: a folder of a GitHub repository, at one exact commit. */
+export function loadSources(root = CATALOG) {
+  const sources = readYaml(join(root, 'sources.yaml'), 'sources.yaml')
+  for (const [name, source] of Object.entries(sources)) {
+    const label = `sources.yaml, ${name}`
+    if (!/^[a-z0-9][\w.-]*$/i.test(name) || !isObject(source)) throw new Error(`${label} : source refusée`)
+    refuseUnknown(source, ['repo', 'commit', 'path'], label)
+    if (!/^[\w-][\w.-]*\/[\w-][\w.-]*$/.test(source.repo)) throw new Error(`${label} : « repo » doit être de la forme auteur/projet`)
+    if (!/^[0-9a-f]{40}$/.test(source.commit)) throw new Error(`${label} : « commit » doit être un identifiant complet de 40 caractères`)
+    if (!/^[\w.-]+(\/[\w.-]+)*$/.test(source.path) || source.path.split('/').includes('..')) throw new Error(`${label} : « path » refusé`)
+  }
+
+  return sources
+}

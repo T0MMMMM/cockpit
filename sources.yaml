@@ -1,0 +1,11 @@
+# D'où vient chaque skill des profils. Rien n'est copié ici : cockpit va le chercher chez son auteur, à la version
+# exacte indiquée, seulement si la personne ne l'a pas déjà.
+better-unit-tests: { repo: yo-l-an/agents, commit: e85be1f9e951a149e13a4f1df70d5b9ef6036dc5, path: .agents/skills/better-unit-tests }
+clean-code: { repo: yo-l-an/agents, commit: e85be1f9e951a149e13a4f1df70d5b9ef6036dc5, path: .agents/skills/clean-code }
+comment-code: { repo: yo-l-an/agents, commit: e85be1f9e951a149e13a4f1df70d5b9ef6036dc5, path: .agents/skills/comment-code }
+improve-ux-motion: { repo: yo-l-an/agents, commit: e85be1f9e951a149e13a4f1df70d5b9ef6036dc5, path: .agents/skills/improve-ux-motion }
+minimal-diff: { repo: yo-l-an/agents, commit: e85be1f9e951a149e13a4f1df70d5b9ef6036dc5, path: .agents/skills/minimal-diff }
+naming: { repo: yo-l-an/agents, commit: e85be1f9e951a149e13a4f1df70d5b9ef6036dc5, path: .agents/skills/naming }
+web-design-references: { repo: yo-l-an/agents, commit: e85be1f9e951a149e13a4f1df70d5b9ef6036dc5, path: .agents/skills/web-design-references }
+impeccable: { repo: pbakaus/impeccable, commit: cd6468b3fa292d0c1625ebf275e0221d14858b77, path: .claude/skills/impeccable }
+web-design-guidelines: { repo: vercel-labs/agent-skills, commit: 18e8440f8e9eebe072fe1617bf19af957e942a97, path: skills/web-design-guidelines }

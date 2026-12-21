@@ -1,0 +1,4 @@
+description: Interfaces web, du design aux animations
+skills: [impeccable, improve-ux-motion, web-design-guidelines, web-design-references, naming, clean-code]
+plugins: [frontend-design@claude-plugins-official, ux-motion, web-structure, design]
+mcp: ['plugin:design:figma', antigravity]

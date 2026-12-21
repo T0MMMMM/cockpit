@@ -1,0 +1,3 @@
+description: Écrire et corriger du code, avec des tests
+skills: [better-unit-tests, clean-code, comment-code, minimal-diff, naming]
+plugins: [superpowers@claude-plugins-official]
