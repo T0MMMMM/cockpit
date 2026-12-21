@@ -25,6 +25,8 @@ function show(profile) {
   row('MCP', names(profile.mcp))
   if (profile.claude?.model) row('Modèle', profile.claude.model)
   if (profile.claude?.effort) row('Effort', profile.claude.effort)
+  for (const { provider, model, count, effort } of profile.claude?.workers ?? []) row('Workers', `${count} ${provider} (${[model, effort].filter(Boolean).join(', ')})`)
+  if (profile.claude?.compaction) row('Compaction', `à ${profile.claude.compaction.threshold} % du contexte`)
   if (profile.instructions) console.log(`\n${profile.instructions.replace(/^/gm, '  | ')}`)
 }
 
@@ -43,6 +45,7 @@ function showChanges(plan, sources) {
     for (const id of plan.missingPlugins) console.log(`  plugin ${id}${id.includes('@') ? `   claude plugin install ${id}` : ''}`)
   }
   if (plan.missingServers.length > 0) console.log(`\nMCP absents chez toi : ${plan.missingServers.join(', ')}`)
+  if (plan.needsMod) console.log('\nWorkers et compaction demandent le mod : github.com/T0MMMMM/a-better-claude-life-mod')
 }
 
 async function confirm(question) {

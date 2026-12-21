@@ -107,6 +107,15 @@ test('a list left out keeps everything, and neither the mod nor a built-in plugi
   assert.deepEqual(Object.keys(none.settings.enabledPlugins), ['superpowers@officiel', 'design@synced'])
 })
 
+test('workers and compaction are handed to the mod, the server a worker needs kept', () => {
+  const at = project()
+  const claude = { workers: [{ provider: 'gemini', model: 'gemini-4-neon-high', count: 2 }], compaction: { threshold: 80 } }
+  use(at, { name: 'equipe', description: 'x', mcp: [], claude })
+  const state = activeState(at.folder)
+  assert.deepEqual([state.workers, state.compaction], [claude.workers, claude.compaction])
+  assert.equal(json(at.settingsPath).deniedMcpServers.some(server => server.serverName === 'antigravity'), false)
+})
+
 test("a skill of the project's own is used as it is, never written over", () => {
   const at = project()
   mkdirSync(join(at.folder, '.claude/skills/motion'), { recursive: true })

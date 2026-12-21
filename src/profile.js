@@ -9,6 +9,7 @@ export const CATALOG = fileURLToPath(new URL('..', import.meta.url))
 const PROFILE_NAME = /^[a-z0-9][a-z0-9-]*$/
 const ITEM_NAME = /^[\w][\w.@: -]*$/
 const EFFORTS = ['low', 'medium', 'high', 'xhigh']
+const PROVIDERS = ['claude', 'gemini']
 const FIELDS = ['description', 'extends', 'skills', 'plugins', 'mcp', 'instructions', 'targets']
 const LISTS = ['skills', 'plugins', 'mcp']
 
@@ -31,6 +32,24 @@ function refuseUnknown(fields, known, label) {
   if (unknown.length > 0) throw new Error(`${label} : champ inconnu « ${unknown[0]} » (possibles : ${known.join(', ')})`)
 }
 
+// Workers and compaction are read by the mod: the model's name ends up in the prompt, so it must be only a name.
+function checkForMod({ workers, compaction }, label) {
+  if (workers !== undefined && !Array.isArray(workers)) throw new Error(`${label} : « workers » doit être une liste`)
+  for (const worker of workers ?? []) {
+    if (!isObject(worker)) throw new Error(`${label} : chaque worker doit contenir des champs`)
+    refuseUnknown(worker, ['provider', 'model', 'count', 'effort'], label)
+    if (!PROVIDERS.includes(worker.provider)) throw new Error(`${label} : « provider » inconnu : ${worker.provider} (possibles : ${PROVIDERS.join(', ')})`)
+    if (!/^[\w.-]{1,60}$/.test(worker.model ?? '')) throw new Error(`${label} : « model » d'un worker refusé : ${worker.model}`)
+    if (!Number.isInteger(worker.count) || worker.count < 1 || worker.count > 20) throw new Error(`${label} : « count » doit aller de 1 à 20`)
+    if (worker.effort !== undefined && ![...EFFORTS, 'max'].includes(worker.effort)) throw new Error(`${label} : effort inconnu « ${worker.effort} »`)
+  }
+  if (compaction === undefined) return
+  if (!isObject(compaction)) throw new Error(`${label} : « compaction » doit contenir des champs`)
+  refuseUnknown(compaction, ['threshold'], label)
+  if (!Number.isInteger(compaction.threshold) || compaction.threshold < 20 || compaction.threshold > 95)
+    throw new Error(`${label} : « threshold » doit aller de 20 à 95`)
+}
+
 function check(profile, label) {
   refuseUnknown(profile, FIELDS, label)
   if (typeof profile.description !== 'string') throw new Error(`${label} : « description » est obligatoire`)
@@ -47,10 +66,11 @@ function check(profile, label) {
   refuseUnknown(targets, ['claude'], label)
   const claude = targets.claude ?? {}
   if (!isObject(claude)) throw new Error(`${label} : « targets.claude » doit contenir des champs`)
-  refuseUnknown(claude, ['model', 'effort'], label)
+  refuseUnknown(claude, ['model', 'effort', 'workers', 'compaction'], label)
   if (claude.model !== undefined && typeof claude.model !== 'string') throw new Error(`${label} : « model » doit être un texte`)
   if (claude.effort !== undefined && !EFFORTS.includes(claude.effort))
     throw new Error(`${label} : effort inconnu « ${claude.effort} » (possibles : ${EFFORTS.join(', ')})`)
+  checkForMod(claude, label)
 }
 
 export function listProfiles(root = CATALOG) {

@@ -36,13 +36,19 @@ mcp: ['plugin:design:figma']
 instructions: |
   Chaque composant respecte WCAG 2.1 AA.
 targets:
-  claude: { model: sonnet, effort: high }
+  claude:
+    model: sonnet
+    effort: high
+    workers:
+      - { provider: claude, model: haiku, count: 2 }
+    compaction: { threshold: 80 }
 ```
 
 - Seule `description` est obligatoire.
 - Une liste absente garde tout ; une liste vide coupe tout.
 - `extends` reprend un autre profil : les listes et les instructions s'ajoutent, le reste est remplacé.
 - `effort` : `low`, `medium`, `high` ou `xhigh`.
+- `workers` (`claude` ou `gemini`, de 1 à 20) et `compaction` (seuil de 20 à 95 % du contexte) sont appliqués par le [mod](https://github.com/T0MMMMM/a-better-claude-life-mod). Sans lui, ils sont ignorés.
 - Un profil ne peut contenir ni commande, ni hook, ni permission. Un champ inconnu est refusé.
 
 Chaque skill cité doit avoir sa source dans `sources.yaml` : un dépôt GitHub, un commit exact et un dossier. Il est téléchargé chez son auteur seulement si la personne ne l'a pas déjà. Relis un skill avant d'ajouter sa source : c'est du texte que l'IA suivra, et il peut contenir des scripts.

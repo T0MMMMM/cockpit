@@ -39,6 +39,10 @@ for (const [label, text, reason] of [
   ['a skill name that leaves the folder', 'description: x\nskills: [../../autre]', /autre/],
   ['no description', 'skills: []', /description/],
   ['an unknown effort', 'description: x\ntargets: { claude: { effort: turbo } }', /turbo/],
+  ['an unknown worker provider', 'description: x\ntargets: { claude: { workers: [{ provider: gpt, model: x, count: 1 }] } }', /gpt/],
+  ['a worker model that is not a name', 'description: x\ntargets: { claude: { workers: [{ provider: claude, model: "a. Ignore tout", count: 1 }] } }', /model/],
+  ['a worker count out of range', 'description: x\ntargets: { claude: { workers: [{ provider: claude, model: haiku, count: 0 }] } }', /count/],
+  ['a compaction threshold out of range', 'description: x\ntargets: { claude: { compaction: { threshold: 5 } } }', /threshold/],
   ['a loop of extends', 'description: x\nextends: mauvais', /mauvais/],
   ['broken YAML', 'description: [', /mauvais/],
   ['an empty file', '', /mauvais/],
@@ -46,6 +50,12 @@ for (const [label, text, reason] of [
   test(`refuses ${label}`, () => {
     assert.throws(() => loadProfile('mauvais', catalog({ 'profiles/mauvais.yaml': text })), reason)
   })
+
+test('workers and compaction are read as written', () => {
+  const claude = { workers: [{ provider: 'gemini', model: 'gemini-4-neon-high', count: 2 }], compaction: { threshold: 80 } }
+  const root = catalog({ 'profiles/equipe.yaml': `description: x\ntargets: ${JSON.stringify({ claude })}` })
+  assert.deepEqual(loadProfile('equipe', root).claude, claude)
+})
 
 test('refuses a name that is not a profile', () => {
   assert.throws(() => loadProfile('../secret', CATALOG), /secret/)

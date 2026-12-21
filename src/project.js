@@ -8,7 +8,11 @@ const SETTINGS = '.claude/settings.local.json'
 const STATE = '.claude/cockpit.json'
 const RULES = '.claude/rules/cockpit-profil.md'
 // Never turned off: Claude Code's own parts, and the mod, which draws the limits of every session.
-const isProtected = id => id.endsWith('@builtin') || id === 'cockpit@a-better-claude-life'
+export const MOD = 'cockpit@a-better-claude-life'
+const isProtected = id => id.endsWith('@builtin') || id === MOD
+
+// The server the workers of another AI are reached through.
+const WORKER_SERVERS = { gemini: 'antigravity' }
 
 const hash = content => createHash('sha256').update(content).digest('hex')
 const pluginName = id => id.split('@')[0]
@@ -54,7 +58,8 @@ export function planProfile(folder, profile, installed) {
   const cutPlugins = installed.plugins.filter(plugin => !isProtected(plugin.id) && !isKept(keptPlugins, plugin.name))
   // A plugin cut takes its servers with it.
   const servers = [...installed.servers, ...installed.plugins.filter(plugin => !cutPlugins.includes(plugin)).flatMap(plugin => plugin.servers)]
-  const cutServers = servers.filter(server => !isKept(profile.mcp, server))
+  const needed = (profile.claude?.workers ?? []).map(worker => WORKER_SERVERS[worker.provider])
+  const cutServers = servers.filter(server => !isKept(profile.mcp, server) && !needed.includes(server))
   const isManaged = skill => Object.keys(state?.files ?? {}).some(path => path.startsWith(`.claude/skills/${skill}/`))
   const isPresent = skill =>
     installed.skills.includes(skill) || (existsSync(join(folder, '.claude/skills', skill)) && !isManaged(skill))
@@ -72,6 +77,7 @@ export function planProfile(folder, profile, installed) {
     cut: { skills: cutSkills, plugins: cutPlugins.map(plugin => plugin.name), servers: cutServers },
     downloads: (profile.skills ?? []).filter(skill => !isPresent(skill)),
     missingPlugins: (profile.plugins ?? []).filter(id => !installed.plugins.some(plugin => plugin.name === pluginName(id))),
+    needsMod: Boolean(profile.claude?.workers?.length || profile.claude?.compaction) && !installed.plugins.some(plugin => plugin.id === MOD),
     missingServers: (profile.mcp ?? []).filter(server => !servers.includes(server)),
   }
 }
@@ -168,8 +174,10 @@ export function applyProfile(folder, plan, fetched) {
   const hidden = [SETTINGS, STATE, ...(contents.has(RULES) ? [RULES] : []), ...plan.downloads.map(skill => `.claude/skills/${skill}/`)]
   const exclude = excludeFromGit(folder, hidden)
 
+  // `workers` and `compaction` are for the mod, which reads this file as a session starts.
+  const { workers, compaction } = plan.profile.claude ?? {}
   // Written first: a copy cut short is then still undone by `off`.
-  write(join(folder, STATE), `${JSON.stringify({ profile: plan.profile.name, hadSettings: current !== null, changes, files, exclude }, null, 2)}\n`)
+  write(join(folder, STATE), `${JSON.stringify({ profile: plan.profile.name, workers, compaction, hadSettings: current !== null, changes, files, exclude }, null, 2)}\n`)
   for (const [path, content] of contents) write(join(folder, path), content)
   if (current !== null || Object.keys(merged).length > 0) write(join(folder, SETTINGS), `${JSON.stringify(merged, null, 2)}\n`)
 }
