@@ -1,5 +1,5 @@
 # D'où vient chaque skill des profils. Rien n'est copié ici : cockpit va le chercher chez son auteur, à la version
-# exacte qui a été relue, seulement si la personne ne l'a pas déjà. 
+# exacte qui a été relue, seulement si la personne ne l'a pas déjà.
 
 # Interfaces et finition
 impeccable: { repo: pbakaus/impeccable, commit: cd6468b3fa292d0c1625ebf275e0221d14858b77, path: .claude/skills/impeccable }

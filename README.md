@@ -1,8 +1,22 @@
 # cockpit
 
-Choisir un profil d'expert pour un dossier, avant d'y lancer une session.
+Donne à Claude Code un profil adapté à ce que tu fais : interface, code, animation, documentation…
 
-Un profil dit quels skills, plugins et serveurs MCP garder, et peut ajouter un prompt système, un modèle et un effort. Tout le reste est coupé, dans ce dossier seulement. Pour l'instant, seul Claude Code est pris en charge.
+Un profil garde les skills, plugins et serveurs MCP utiles, coupe les autres et télécharge les skills qui manquent. Il peut aussi ajouter un prompt système et choisir le modèle. Il vaut pour un dossier ou pour une seule session, et ne touche pas au reste de ta configuration.
+
+## Démarrer
+
+Il faut [Node](https://nodejs.org) 20 ou plus, Git et Claude Code en ligne de commande. Dans le dossier d'un projet :
+
+```
+npx github:T0MMMMM/cockpit use front
+```
+
+La commande montre ce qui va changer et demande confirmation. Ouvre ensuite une nouvelle session dans ce dossier : elle a le profil. Pour revenir en arrière :
+
+```
+npx github:T0MMMMM/cockpit off
+```
 
 ## Les profils
 
@@ -20,78 +34,63 @@ Un profil dit quels skills, plugins et serveurs MCP garder, et peut ajouter un p
 | `code-architecture` | concevoir avant de coder (reprend `code`) |
 | `code-revue` | relire et trouver ce qui casserait vraiment (reprend `code`) |
 | `documentation` | écrire de la documentation et des plans d'implémentation |
-| `leger` | rien d'ajouté |
+| `leger` | travailler sans skill, plugin ni MCP ajouté |
 
-Ils se combinent : `use prototypage motion` donne les skills et les prompts système des deux. Ce qu'ils ont en commun n'est mis qu'une fois. Pour le modèle, l'effort, les workers et la compaction, le dernier nommé l'emporte.
+Ils se combinent : `use prototypage motion` donne les deux. Pour en ajouter un, suis le guide **[Créer un profil](docs/profils.md)**.
 
-## Utiliser
+## Un dossier ou une seule session
 
-Il faut Node 20 ou plus, Git et Claude Code en ligne de commande. Dans le dossier du projet :
+| | `use front` | `session front` |
+|---|---|---|
+| Vaut pour | toutes les prochaines sessions du dossier | la session lancée |
+| Écrit dans le projet | oui, retiré par `off` | non |
+| Où | là où Claude Code lit les réglages du dossier | le terminal |
+
+`session` lance Claude Code dans le terminal. Si le dossier a déjà un profil, il est mis de côté pour cette session. Ce qui suit `--` est passé à `claude` :
 
 ```
-npx github:T0MMMMM/cockpit list
-npx github:T0MMMMM/cockpit use front
+npx github:T0MMMMM/cockpit session code -- --resume
 ```
+
+Pour reprendre une session lancée ainsi, repasse par `session`. Sinon, elle garde le prompt système du profil mais retrouve les skills, plugins et MCP du dossier.
+
+## Les commandes
 
 | Commande | Effet |
 |---|---|
 | `list` | les profils disponibles |
 | `show <profil>` | ce qu'un profil contient |
-| `use <profil> [<profil>…]` | montre ce qui va changer, puis applique le profil, ou plusieurs combinés |
-| `session <profil> [<profil>…]` | lance Claude Code dans ce terminal avec ce profil, sans toucher au dossier |
-| `status` | le profil de ce dossier |
+| `use <profil> [<profil>…]` | applique un profil au dossier, ou plusieurs combinés (`--yes` : sans confirmation) |
+| `session <profil> [<profil>…]` | lance une session avec ce profil |
+| `status` | le profil du dossier |
 | `off` | retire le profil et remet le dossier comme avant |
 
-Le profil vaut pour les sessions ouvertes ensuite dans ce dossier. Après avoir installé un nouveau skill ou plugin, relance `use` pour qu'il soit pris en compte.
+Après avoir installé un skill, un plugin ou un serveur MCP, relance `use` : sinon il reste actif malgré le profil.
 
-### Un dossier, ou une seule session
+## Ce qui est écrit chez toi
 
-- `use` règle le dossier : toutes les sessions ouvertes ensuite l'ont, dans le terminal comme dans l'application.
-- `session` ne règle que la session lancée. Si le dossier a déjà un profil, il est mis de côté pour elle. Ce qui suit `--` est passé à `claude` : `session code -- --resume`.
+Avec `use`, dans le dossier `.claude/` du projet :
 
-Pour reprendre plus tard une session lancée ainsi, repasse par `session`. Reprise sans, ou ouverte dans l'application avec `/desktop`, elle garde le prompt système du profil mais retrouve les skills, plugins et MCP du dossier.
+- `settings.local.json` : seuls les réglages du profil y sont ajoutés ;
+- `skills/` : les skills téléchargés ;
+- `output-styles/cockpit-profil.md` et `rules/cockpit-profil.md` : les textes du profil ;
+- `cockpit.json` : ce qu'il faut défaire avec `off`.
 
-## Écrire un profil
+Git ignore ces fichiers, sans que le `.gitignore` du projet change. Un fichier du profil que tu as modifié est gardé par `off`.
 
-Un fichier `profiles/<nom>.yaml` :
+Les skills téléchargés sont aussi conservés dans `~/.cockpit/sources`, pour ne pas les reprendre à chaque fois.
 
-```yaml
-description: Interfaces React accessibles
-extends: front
-skills: [tdd, gestures]
-plugins: [frontend-design@claude-plugins-official]
-mcp: ['plugin:design:figma']
-system: |
-  Tu es expert React. Chaque composant respecte WCAG 2.2 AA.
-targets:
-  claude:
-    model: sonnet
-    effort: high
-    workers:
-      - { provider: claude, model: haiku, count: 2 }
-    compaction: { threshold: 80 }
-```
+## Sécurité
 
-- Seule `description` est obligatoire.
-- Une liste absente garde tout ; une liste vide coupe tout.
-- `extends` reprend un autre profil : les listes et les textes s'ajoutent, le reste est remplacé.
-- `system` s'ajoute au prompt système de Claude Code. Il prend la place de ton style de sortie dans ce dossier.
-- `instructions` est donné comme une règle du projet, que les sous-agents lisent aussi.
-- `effort` : `low`, `medium`, `high` ou `xhigh`.
-- `workers` (`claude` ou `gemini`, de 1 à 20) et `compaction` (seuil de 20 à 95 % du contexte) sont appliqués par le [mod](https://github.com/T0MMMMM/a-better-claude-life-mod). Sans lui, ils sont ignorés.
-- Un profil ne peut contenir ni commande, ni hook, ni permission. Un champ inconnu est refusé.
-
-Chaque skill cité a sa source dans `sources.yaml` : un dépôt GitHub, un commit exact et un dossier, ou une page web et l'empreinte du texte relu. Il est téléchargé chez son auteur seulement si la personne ne l'a pas déjà. Relis un skill avant d'ajouter sa source : c'est du texte que l'IA suivra, et il peut contenir des scripts.
-
-## Ce qui est écrit dans le projet
-
-`.claude/settings.local.json` (seulement les réglages du profil), `.claude/output-styles/cockpit-profil.md`, `.claude/rules/cockpit-profil.md`, les skills téléchargés dans `.claude/skills/`, et `.claude/cockpit.json` qui retient quoi défaire. Git les ignore, sans toucher au `.gitignore` du projet.
+Un profil ne peut contenir ni commande, ni hook, ni permission. Mais un skill est du texte que l'IA suit, et il peut contenir des scripts. Chacun vient donc de son auteur à une version figée, inscrite dans [`sources.yaml`](sources.yaml). `use` montre d'où vient ce qu'il va télécharger.
 
 ## Limites
 
+- Seul Claude Code est pris en charge pour l'instant.
 - Les skills d'un plugin se gardent ou se coupent ensemble.
-- Les skills fournis par Claude et les connecteurs claude.ai restent ce qu'ils sont.
-- Un worktree Git ne reprend pas le profil du dossier principal : il faut y relancer `use`.
+- Les skills fournis par Claude et les connecteurs claude.ai restent actifs.
+- Un worktree Git ne reprend pas le profil du dossier principal : relances-y `use`.
+- Les workers et la compaction d'un profil demandent le [mod](https://github.com/T0MMMMM/a-better-claude-life-mod).
 
 ## Développer
 
@@ -100,3 +99,5 @@ npm install
 npm test
 npm run check-sources
 ```
+
+`check-sources` retélécharge tous les skills, pour repérer ceux qui ont disparu.
