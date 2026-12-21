@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { delimiter, join } from 'node:path'
 import { test } from 'node:test'
@@ -16,7 +16,13 @@ const fs = require('fs')
 const path = '.claude/settings.local.json'
 const off = fs.existsSync(path) ? JSON.parse(fs.readFileSync(path, 'utf8')).enabledPlugins ?? {} : {}
 const ids = ['superpowers@claude-plugins-official', 'autre@officiel']
-console.log(JSON.stringify(ids.map(id => ({ id, scope: 'user', enabled: off[id] !== false }))))
+if (process.argv[2] === 'plugin') console.log(JSON.stringify(ids.map(id => ({ id, scope: 'user', enabled: off[id] !== false }))))
+else {
+  const args = process.argv.slice(2)
+  const text = flag => fs.readFileSync(args[args.indexOf(flag) + 1], 'utf8')
+  const profile = JSON.parse(fs.readFileSync(process.env.COCKPIT_PROFILE, 'utf8')).profile
+  fs.writeFileSync(process.env.LAUNCHED, JSON.stringify({ args, settings: JSON.parse(text('--settings')), prompt: text('--append-system-prompt-file'), profile, cwd: process.cwd() }))
+}
 `
 
 function account() {
@@ -32,13 +38,14 @@ function account() {
     writeFileSync(join(root, 'config/skills', skill, 'SKILL.md'), 'x')
   }
   writeFileSync(join(root, 'config/.claude.json'), JSON.stringify({ mcpServers: { antigravity: {} } }))
-  const env = { ...process.env, CLAUDE_CONFIG_DIR: join(root, 'config') }
+  const env = { ...process.env, CLAUDE_CONFIG_DIR: join(root, 'config'), LAUNCHED: join(root, 'launched.json'), HOME: join(root, 'un compte'), USERPROFILE: join(root, 'un compte') }
   const pathKey = Object.keys(env).find(key => key.toUpperCase() === 'PATH')
   env[pathKey] = join(root, 'bin') + delimiter + env[pathKey]
   const project = join(root, 'project')
 
   return {
     project,
+    launched: () => JSON.parse(readFileSync(join(root, 'launched.json'), 'utf8')),
     settings: () => JSON.parse(readFileSync(join(project, '.claude/settings.local.json'), 'utf8')),
     cockpit: (...args) => spawnSync(process.execPath, [SCRIPT, ...args], { cwd: project, env, encoding: 'utf8', input: '' }),
   }
@@ -63,6 +70,39 @@ test('profiles are combined, named apart or with a +', () => {
     assert.equal(cockpit('use', ...names, '--yes').status, 0)
     assert.match(cockpit('status').stdout, /code\+leger/)
   }
+})
+
+const after = (args, flag) => args[args.indexOf(flag) + 1]
+
+test('a session takes a profile of its own, the folder left as it is', () => {
+  const { project, launched, cockpit } = account()
+  assert.equal(cockpit('session', 'code', 'leger', '--', '--resume', 'abc').status, 0)
+  const { args, settings, prompt, profile, cwd } = launched()
+  assert.equal(realpathSync(cwd), realpathSync(project))
+  assert.equal(existsSync(join(project, '.claude')), false)
+  assert.deepEqual(settings.skillOverrides, { perso: 'off' })
+  assert.deepEqual(settings.enabledPlugins, { 'superpowers@claude-plugins-official': false, 'autre@officiel': false })
+  assert.equal(settings.outputStyle, undefined)
+  assert.match(prompt, /# Code/)
+  assert.equal(profile, 'code+leger')
+  assert.equal(existsSync(after(args, '--add-dir')), false)
+  assert.equal(args.includes('--setting-sources'), false)
+  assert.deepEqual(args.slice(-2), ['--resume', 'abc'])
+})
+
+test("a session's profile takes the place of the folder's, the person's own settings kept", () => {
+  const { project, settings, launched, cockpit } = account()
+  mkdirSync(join(project, '.claude'))
+  writeFileSync(join(project, '.claude/settings.local.json'), '{"permissions":{"allow":["Bash(ls)"]}}')
+  cockpit('use', 'leger', '--yes')
+  const before = settings()
+  assert.equal(cockpit('session', 'code').status, 0)
+  const { args, settings: own } = launched()
+  assert.deepEqual(own.permissions, { allow: ['Bash(ls)'] })
+  assert.deepEqual(own.skillOverrides, { perso: 'off' })
+  assert.equal(own.deniedMcpServers, undefined)
+  assert.equal(after(args, '--setting-sources'), 'user,project')
+  assert.deepEqual(settings(), before)
 })
 
 test('nothing is applied without a confirmation', () => {

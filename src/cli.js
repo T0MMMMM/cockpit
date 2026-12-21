@@ -1,10 +1,12 @@
+import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { resolve } from 'node:path'
+import { join, resolve } from 'node:path'
 import { createInterface } from 'node:readline/promises'
 
 import { readInstalled } from './installed.js'
 import { listProfiles, loadProfile, loadSources } from './profile.js'
-import { activeState, applyProfile, planProfile, removeProfile } from './project.js'
+import { activeState, applyProfile, planProfile, planSession, removeProfile, writeSession } from './project.js'
+import { launch } from './launch.js'
 import { fetchSkills } from './sources.js'
 
 const HELP = `cockpit : choisir un profil pour ce dossier, avant de lancer une session
@@ -13,11 +15,13 @@ const HELP = `cockpit : choisir un profil pour ce dossier, avant de lancer une s
   cockpit show <profil>   ce qu'un profil contient
   cockpit use <profil>    applique un profil à ce dossier (--yes : sans confirmation)
                           plusieurs se combinent : cockpit use prototypage motion
+  cockpit session <profil>  lance Claude Code avec ce profil, pour cette session seulement
+                          (ce qui suit « -- » est passé à claude)
   cockpit status          le profil de ce dossier
   cockpit off             retire le profil`
 
 const row = (label, value) => console.log(`  ${label.padEnd(17)}${value}`)
-const origin = source => (source.repo ? `github.com/${source.repo}` : (source.page ?? 'cockpit'))
+const origin = source => (source.repo ? `github.com/${source.repo}` : source.page)
 const names = list => (list === undefined ? 'tous' : list.join(', ') || 'aucun')
 
 function show(profile) {
@@ -63,13 +67,36 @@ async function confirm(question) {
   return /^(o|oui|y|yes)$/i.test(answer.trim())
 }
 
+function findSources(plan) {
+  const sources = loadSources()
+  const unknown = plan.downloads.find(skill => !sources[skill])
+  if (unknown) throw new Error(`Le skill « ${unknown} » n'a pas de source dans sources.yaml`)
+
+  return sources
+}
+
+async function session(folder, name, args) {
+  const profile = loadProfile(name)
+  const plan = planSession(folder, profile, readInstalled())
+  const { fetched, failures } = await fetchSkills(plan.downloads, findSources(plan))
+  for (const failure of failures) console.log(failure)
+  const sessions = join(homedir(), '.cockpit', 'sessions')
+  mkdirSync(sessions, { recursive: true })
+  const place = mkdtempSync(join(sessions, `${profile.name}-`))
+  const { flags, env } = writeSession(place, plan, fetched)
+  console.log(`Session avec le profil ${profile.name}. Le dossier garde le sien : ${activeState(folder)?.profile ?? 'aucun'}.`)
+  try {
+    process.exitCode = await launch([...flags, ...args], { cwd: folder, env })
+  } finally {
+    rmSync(place, { recursive: true, force: true, maxRetries: 5 })
+  }
+}
+
 async function use(folder, name, isConfirmed) {
   if (folder === resolve(homedir())) throw new Error("C'est ton dossier personnel : place-toi d'abord dans un projet")
   const profile = loadProfile(name)
-  const sources = loadSources()
   const plan = planProfile(folder, profile, readInstalled())
-  const unknown = plan.downloads.find(skill => !sources[skill])
-  if (unknown) throw new Error(`Le skill « ${unknown} » n'a pas de source dans sources.yaml`)
+  const sources = findSources(plan)
   show(profile)
   showChanges(plan, sources)
   if (!isConfirmed && !(await confirm('\nAppliquer ? [o/N] '))) return console.log('Rien n’a changé.')
@@ -91,11 +118,13 @@ function off(folder) {
 
 export async function run(args) {
   const isConfirmed = args.includes('--yes')
-  const [command, ...rest] = args.filter(arg => arg !== '--yes')
+  const split = args.includes('--') ? args.indexOf('--') : args.length
+  const [command, ...rest] = args.slice(0, split).filter(arg => arg !== '--yes')
+  const passed = args.slice(split + 1)
   const name = rest.join('+')
   const folder = process.cwd()
-  if (rest.length > 0 && !['show', 'use'].includes(command)) throw new Error(`Argument en trop : ${rest[0]}`)
-  if (['show', 'use'].includes(command) && !name) throw new Error(`Quel profil ? cockpit ${command} <${listProfiles().join('|')}>`)
+  if (rest.length > 0 && !['show', 'use', 'session'].includes(command)) throw new Error(`Argument en trop : ${rest[0]}`)
+  if (['show', 'use', 'session'].includes(command) && !name) throw new Error(`Quel profil ? cockpit ${command} <${listProfiles().join('|')}>`)
 
   switch (command) {
     case 'list': {
@@ -108,6 +137,9 @@ export async function run(args) {
       break
     case 'use':
       await use(folder, name, isConfirmed)
+      break
+    case 'session':
+      await session(folder, name, passed)
       break
     case 'status':
       console.log(activeState(folder) ? `Profil actif : ${activeState(folder).profile}` : 'Aucun profil dans ce dossier.')

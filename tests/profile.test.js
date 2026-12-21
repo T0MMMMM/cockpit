@@ -94,12 +94,6 @@ test('a source can be a page, held to the exact text that was read', () => {
   assert.throws(() => at('motion: { page: "https://a.fr/x" }'), /sha256/)
 })
 
-test('a skill of the catalogue is its own source', () => {
-  const root = catalog({ 'sources.yaml': '{}', 'skills/maison/SKILL.md': 'x' })
-  assert.equal(loadSources(root).maison.folder, join(root, 'skills', 'maison'))
-  assert.throws(() => loadSources(catalog({ 'sources.yaml': `maison: { repo: a/b, commit: ${'a'.repeat(40)}, path: x }`, 'skills/maison/SKILL.md': 'x' })), /maison/)
-})
-
 test('every profile of the catalogue is valid and every skill it names can be fetched', () => {
   const sources = loadSources()
   assert.ok(listProfiles().length > 0)

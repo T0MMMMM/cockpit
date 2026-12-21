@@ -119,8 +119,8 @@ export function loadProfile(spec, root = CATALOG) {
 }
 
 /**
- * Where each skill comes from: a folder of a GitHub repository at one exact commit, a web page held to the exact
- * text that was read, or a folder of the catalogue itself.
+ * Where each skill comes from: a folder of a GitHub repository at one exact commit, or a web page held to the exact
+ * text that was read.
  */
 export function loadSources(root = CATALOG) {
   const sources = readYaml(join(root, 'sources.yaml'), 'sources.yaml')
@@ -137,12 +137,6 @@ export function loadSources(root = CATALOG) {
     if (!/^[\w-][\w.-]*\/[\w-][\w.-]*$/.test(source.repo)) throw new Error(`${label} : « repo » doit être de la forme auteur/projet`)
     if (!/^[0-9a-f]{40}$/.test(source.commit)) throw new Error(`${label} : « commit » doit être un identifiant complet de 40 caractères`)
     if (!/^[\w.-]+(\/[\w.-]+)*$/.test(source.path) || source.path.split('/').includes('..')) throw new Error(`${label} : « path » refusé`)
-  }
-
-  const own = existsSync(join(root, 'skills')) ? readdirSync(join(root, 'skills')) : []
-  for (const name of own) {
-    if (sources[name]) throw new Error(`sources.yaml, ${name} : ce skill est déjà dans skills/`)
-    sources[name] = { folder: join(root, 'skills', name) }
   }
 
   return sources

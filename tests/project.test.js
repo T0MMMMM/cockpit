@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
-import { activeState, applyProfile, planProfile, removeProfile } from '../src/project.js'
+import { activeState, applyProfile, planProfile, planSession, removeProfile } from '../src/project.js'
 
 const INSTALLED = {
   skills: ['naming', 'pdf-maison'],
@@ -127,6 +127,15 @@ test('workers and compaction are handed to the mod, the server a worker needs ke
   const state = activeState(at.folder)
   assert.deepEqual([state.workers, state.compaction], [claude.workers, claude.compaction])
   assert.equal(json(at.settingsPath).deniedMcpServers.some(server => server.serverName === 'antigravity'), false)
+})
+
+test("a session turns off the skills the folder's profile brought", () => {
+  const at = project()
+  use(at)
+  const plan = planSession(at.folder, { name: 'code', description: 'Code', skills: ['naming', 'tdd'] }, INSTALLED)
+  assert.deepEqual(plan.settings.skillOverrides, { 'pdf-maison': 'off', motion: 'off' })
+  assert.deepEqual(plan.downloads, ['tdd'])
+  assert.deepEqual(planSession(at.folder, FRONT, INSTALLED).downloads, [])
 })
 
 test("a skill of the project's own is used as it is, never written over", () => {

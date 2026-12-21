@@ -1,5 +1,5 @@
 # D'où vient chaque skill des profils. Rien n'est copié ici : cockpit va le chercher chez son auteur, à la version
-# exacte qui a été relue, seulement si la personne ne l'a pas déjà. Les skills du dossier skills/ n'ont pas à y être.
+# exacte qui a été relue, seulement si la personne ne l'a pas déjà. 
 
 # Interfaces et finition
 impeccable: { repo: pbakaus/impeccable, commit: cd6468b3fa292d0c1625ebf275e0221d14858b77, path: .claude/skills/impeccable }
@@ -14,6 +14,18 @@ accessibility-engineering: { repo: addyosmani/agent-skills, commit: 6d9652ef3c1d
 web-design-guidelines: { repo: vercel-labs/agent-skills, commit: 18e8440f8e9eebe072fe1617bf19af957e942a97, path: skills/web-design-guidelines }
 react-best-practices: { repo: vercel-labs/agent-skills, commit: 18e8440f8e9eebe072fe1617bf19af957e942a97, path: skills/react-best-practices }
 composition-patterns: { repo: vercel-labs/agent-skills, commit: 18e8440f8e9eebe072fe1617bf19af957e942a97, path: skills/composition-patterns }
+
+# Idées
+antialgorithm: { repo: mankidev/antialgorithm, commit: c40b60225b07eae3b720c716f393820caae36bd6, path: . }
+idea-refine: { repo: addyosmani/agent-skills, commit: 6d9652ef3c1d10676d2bd61284e66c86cd3c6b41, path: skills/idea-refine }
+research: { repo: mattpocock/skills, commit: 6634aff3416b6cd9cc6ac825ab68349096ff35eb, path: skills/engineering/research }
+
+# Documents et plans
+documentation-writer: { repo: github/awesome-copilot, commit: ff621dadd3b03a0494ee6cc1ed6a51972288839f, path: skills/documentation-writer }
+doc-coauthoring: { repo: anthropics/skills, commit: c82f95bc9d46711013adb11f692bcd915f559ce0, path: skills/doc-coauthoring }
+documentation-and-adrs: { repo: addyosmani/agent-skills, commit: 6d9652ef3c1d10676d2bd61284e66c86cd3c6b41, path: skills/documentation-and-adrs }
+spec-driven-development: { repo: addyosmani/agent-skills, commit: 6d9652ef3c1d10676d2bd61284e66c86cd3c6b41, path: skills/spec-driven-development }
+planning-and-task-breakdown: { repo: addyosmani/agent-skills, commit: 6d9652ef3c1d10676d2bd61284e66c86cd3c6b41, path: skills/planning-and-task-breakdown }
 
 # Animation
 animate: { repo: emilkowalski/skills, commit: 82d613b20ae1ef6e8c1951232d8f8edabf784f95, path: skills/animate }

@@ -159,6 +159,42 @@ function listFiles(root, inner = '') {
 }
 
 /**
+ * Works out what a profile changes for one session, the folder's own profile set aside, writing nothing.
+ */
+export function planSession(folder, profile, installed) {
+  const state = activeState(folder)
+  const plan = planProfile(folder, profile, installed)
+  const brought = [...new Set(Object.keys(state?.files ?? {}).flatMap(path => path.match(/^\.claude\/skills\/([^/]+)\//)?.[1] ?? []))]
+  const extra = profile.skills ? brought.filter(skill => !profile.skills.includes(skill)) : []
+  const { outputStyle, ...settings } = plan.settings
+  if (extra.length > 0) settings.skillOverrides = { ...settings.skillOverrides, ...Object.fromEntries(extra.map(skill => [skill, 'off'])) }
+  const own = state ? restoreSettings(readJson(join(folder, SETTINGS)) ?? {}, state.changes) : {}
+
+  return { ...plan, settings: mergeSettings(own, settings).merged, downloads: plan.downloads.filter(skill => !brought.includes(skill)), replacesFolder: state !== null }
+}
+
+/** Writes in `place` what a planned session is launched with, and returns the flags and variables that name it. */
+export function writeSession(place, plan, fetched) {
+  const { name, system, instructions, claude } = plan.profile
+  const at = file => join(place, file)
+  write(at('settings.json'), JSON.stringify(plan.settings, null, 2))
+  write(at('profile.json'), JSON.stringify({ profile: name, workers: claude?.workers, compaction: claude?.compaction }, null, 2))
+  for (const [skill, folder] of Object.entries(fetched))
+    for (const path of listFiles(folder)) write(at(`.claude/skills/${skill}/${path}`), readFileSync(join(folder, path)))
+  const flags = ['--settings', at('settings.json'), '--add-dir', place]
+  const prompt = [system, instructions].filter(Boolean).join('\n\n')
+  if (prompt) {
+    write(at('prompt.md'), `${prompt}\n`)
+    flags.push('--append-system-prompt-file', at('prompt.md'))
+  }
+  // The folder's profile sits in its local settings: they are left out, the person's own part given back above.
+  if (plan.replacesFolder) flags.push('--setting-sources', 'user,project')
+
+  // The mod reads its part of the profile there.
+  return { flags, env: { COCKPIT_PROFILE: at('profile.json') } }
+}
+
+/**
  * Puts a planned profile in a folder, the one before it taken out first.
  * @param fetched the folder each downloaded skill was fetched to, by skill name
  */
